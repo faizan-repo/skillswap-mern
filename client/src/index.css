@@ -1,0 +1,24 @@
+body {
+  background-color: #f8f9fa;
+  color: #212529;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.skill-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.skill-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+}
+
+.hero-gradient {
+  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 60%, #1e293b 100%);
+}
