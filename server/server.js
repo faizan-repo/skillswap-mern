@@ -53,6 +53,15 @@ const ensureDb = async (req, res, next) => {
   }
 };
 
+// Root welcome endpoint so visiting the base API URL returns 200 OK
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'SkillSwap REST API is running',
+    healthCheck: '/api/health',
+  });
+});
+
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
   try {
