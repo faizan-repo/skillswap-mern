@@ -12,18 +12,57 @@ dotenv.config();
 
 const app = express();
 
+// Trust reverse proxies (Vercel / Render) so secure cookies work in production
+app.set('trust proxy', 1);
+
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 // Configure CORS for frontend communication with HTTP-only cookie credentials
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );
 
 app.use(express.json());
 
+// Ensure MongoDB Atlas connection is ready (works both locally and in serverless)
+const ensureDb = async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await connectDB();
+    }
+    return next();
+  } catch (error) {
+    return res.status(503).json({
+      success: false,
+      message:
+        process.env.NODE_ENV === 'production'
+          ? 'Database connection unavailable.'
+          : error.message,
+    });
+  }
+};
+
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      await connectDB();
+    }
+  } catch {
+    // Report current connection state even if DB is disconnected
+  }
+
   const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting'];
   res.status(200).json({
     success: true,
@@ -33,22 +72,10 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Fail fast with a clear message if database routes are called before Atlas is connected
-const requireDb = (req, res, next) => {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({
-      success: false,
-      message:
-        'Database is not connected yet. Add a valid MONGODB_URI in server/.env and restart the backend.',
-    });
-  }
-  next();
-};
-
 // Core REST API routes
-app.use('/api/auth', requireDb, authRoutes);
-app.use('/api/skills', requireDb, skillRoutes);
-app.use('/api/requests', requireDb, requestRoutes);
+app.use('/api/auth', ensureDb, authRoutes);
+app.use('/api/skills', ensureDb, skillRoutes);
+app.use('/api/requests', ensureDb, requestRoutes);
 
 // Centralized 404 and error handling middleware
 app.use(notFound);
@@ -56,16 +83,14 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
-  try {
-    await connectDB();
-  } catch (error) {
+if (require.main === module) {
+  connectDB().catch((error) => {
     console.error(`Database connection warning: ${error.message}`);
-  }
+  });
 
   app.listen(PORT, () => {
     console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
   });
-};
+}
 
-startServer();
+module.exports = app;

@@ -16,7 +16,9 @@ client/dist/
 # Logs & OS files
 *.log
 npm-debug.log*
-# OS & Report drafts
+# OS, Vercel & Report drafts
 .DS_Store
 Thumbs.db
 *.docx
+.vercel
+**/.vercel
