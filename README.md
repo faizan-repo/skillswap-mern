@@ -2,8 +2,8 @@
 
 **Course:** CAP646 – Full Stack Web Development (CA-3 Project)  
 **Stack:** MongoDB Atlas, Express.js, React (Vite), Node.js, Bootstrap 5, Native Fetch API  
-**Live Frontend:** https://skillswap-app-sigma.vercel.app  
-**Live Backend API:** https://skillswap-api-steel.vercel.app  
+**Live Frontend (Vercel):** https://skillswap-app-sigma.vercel.app  
+**Live Backend API (Render):** https://skillswap-backend-hc9z.onrender.com  
 **GitHub Repository:** https://github.com/faizan-repo/skillswap-mern
 
 SkillSwap is a peer-to-peer student skill exchange platform where students can register, log in, publish skills they can teach, explore skills offered by other students, and send/manage learning requests.
