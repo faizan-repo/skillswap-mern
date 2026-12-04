@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from './useAuth';
 import {
   authApi,
-  clearStoredToken,
+  clearStoredTokens,
+  getStoredRefreshToken,
   getStoredToken,
-  setStoredToken,
+  setStoredTokens,
 } from '../services/api';
 
 export function AuthProvider({ children }) {
@@ -16,8 +17,8 @@ export function AuthProvider({ children }) {
       const data = await authApi.getMe();
       setUser(data.user || null);
     } catch {
-      if (getStoredToken()) {
-        clearStoredToken();
+      if (getStoredToken() || getStoredRefreshToken()) {
+        clearStoredTokens();
       }
       setUser(null);
     } finally {
@@ -36,8 +37,8 @@ export function AuthProvider({ children }) {
         }
       } catch {
         if (!cancelled) {
-          if (getStoredToken()) {
-            clearStoredToken();
+          if (getStoredToken() || getStoredRefreshToken()) {
+            clearStoredTokens();
           }
           setUser(null);
         }
@@ -57,25 +58,25 @@ export function AuthProvider({ children }) {
 
   const register = async (formData) => {
     const data = await authApi.register(formData);
-    setStoredToken(data.token);
+    setStoredTokens(data);
     setUser(data.user);
     return data;
   };
 
   const login = async (credentials) => {
     const data = await authApi.login(credentials);
-    setStoredToken(data.token);
+    setStoredTokens(data);
     setUser(data.user);
     return data;
   };
 
   const logout = async () => {
     try {
-      await authApi.logout();
+      await authApi.logout(getStoredRefreshToken());
     } catch {
       // Clear local state even if network request fails
     } finally {
-      clearStoredToken();
+      clearStoredTokens();
       setUser(null);
     }
   };

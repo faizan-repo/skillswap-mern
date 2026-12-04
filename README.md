@@ -123,14 +123,31 @@ npm run dev
 
 Visit `http://localhost:5173` in your browser.
 
+### 4. Run with Docker (Containerized MERN)
+
+Ensure `server/.env` is configured and Docker Desktop is running, then from the project root:
+
+```bash
+docker compose up --build
+```
+
+* Frontend (Nginx container): `http://localhost:5173`
+* Backend API (Node container): `http://localhost:5000`
+
+Stop containers with:
+```bash
+docker compose down
+```
+
 ---
 
 ## REST API Endpoints
 
 ### Authentication (`/api/auth`)
-- `POST /api/auth/register` — Register a student account (hashes password with `bcryptjs`, issues JWT)
-- `POST /api/auth/login` — Authenticate student credentials and issue JWT
-- `POST /api/auth/logout` — Clear HTTP-only authentication cookie
+- `POST /api/auth/register` — Register a student account (hashes password with `bcryptjs`, issues Access + Refresh JWTs, rate-limited)
+- `POST /api/auth/login` — Authenticate student credentials and issue Access + Refresh JWTs (rate-limited)
+- `POST /api/auth/refresh` — Rotate refresh token and issue a fresh short-lived access token (rate-limited)
+- `POST /api/auth/logout` — Revoke refresh token in DB and clear HTTP-only authentication cookies
 - `GET /api/auth/me` — Get current logged-in student (`Protected`)
 
 ### Skills (`/api/skills`)

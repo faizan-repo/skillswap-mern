@@ -1,23 +1,66 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-const TOKEN_KEY = 'skillswap_token';
+const ACCESS_TOKEN_KEY = 'skillswap_token';
+const REFRESH_TOKEN_KEY = 'skillswap_refresh_token';
 
-export const getStoredToken = () => localStorage.getItem(TOKEN_KEY);
+export const getStoredToken = () => localStorage.getItem(ACCESS_TOKEN_KEY);
+export const getStoredRefreshToken = () => localStorage.getItem(REFRESH_TOKEN_KEY);
 
-export const setStoredToken = (token) => {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
+export const setStoredTokens = ({ token, accessToken, refreshToken } = {}) => {
+  const nextAccess = accessToken || token;
+  if (nextAccess) {
+    localStorage.setItem(ACCESS_TOKEN_KEY, nextAccess);
+  }
+  if (refreshToken) {
+    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   }
 };
 
-export const clearStoredToken = () => {
-  localStorage.removeItem(TOKEN_KEY);
+export const clearStoredTokens = () => {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
 };
+
+let refreshPromise = null;
+
+async function refreshAccessSession() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = getStoredRefreshToken();
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      });
+
+      if (!response.ok) {
+        clearStoredTokens();
+        return false;
+      }
+
+      const data = await response.json();
+      setStoredTokens(data);
+      return true;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+
+  return refreshPromise;
+}
+
+const SKIP_REFRESH_ENDPOINTS = new Set([
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+]);
 
 /**
  * Reusable Fetch API wrapper handling JSON payloads, auth headers/cookies,
- * HTTP error responses, and network failures.
+ * automatic refresh-token retry on 401, HTTP errors, and network failures.
  */
-async function request(endpoint, options = {}) {
+async function request(endpoint, options = {}, hasRetried = false) {
   const token = getStoredToken();
 
   const headers = {
@@ -37,6 +80,18 @@ async function request(endpoint, options = {}) {
     throw new Error(
       'Network error: Unable to reach the SkillSwap server. Please ensure the backend is running.'
     );
+  }
+
+  // Automatically attempt a one-time token refresh if access token expired (401)
+  if (
+    response.status === 401 &&
+    !hasRetried &&
+    !SKIP_REFRESH_ENDPOINTS.has(endpoint)
+  ) {
+    const refreshed = await refreshAccessSession();
+    if (refreshed) {
+      return request(endpoint, options, true);
+    }
   }
 
   let data = null;
@@ -67,9 +122,15 @@ export const authApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  logout: () =>
+  refresh: (refreshToken) =>
+    request('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+    }),
+  logout: (refreshToken) =>
     request('/auth/logout', {
       method: 'POST',
+      body: JSON.stringify(refreshToken ? { refreshToken } : {}),
     }),
   getMe: () => request('/auth/me'),
 };

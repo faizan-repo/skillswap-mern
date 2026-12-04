@@ -1,0 +1,27 @@
+services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: skillswap-server
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env
+    environment:
+      PORT: 5000
+      CLIENT_URL: http://localhost:5173,https://skillswap-app-sigma.vercel.app
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    container_name: skillswap-client
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+    restart: unless-stopped

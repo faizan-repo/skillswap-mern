@@ -7,6 +7,7 @@ const authRoutes = require('./routes/authRoutes');
 const skillRoutes = require('./routes/skillRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const { apiLimiter } = require('./middleware/rateLimitMiddleware');
 
 dotenv.config();
 
@@ -34,6 +35,9 @@ app.use(
 );
 
 app.use(express.json());
+
+// General rate limiter across all API endpoints
+app.use('/api', apiLimiter);
 
 // Ensure MongoDB Atlas connection is ready (works both locally and in serverless)
 const ensureDb = async (req, res, next) => {
